@@ -1,0 +1,50 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "1. Run Security Scanner",
+            "type": "process",
+            "command": "${workspaceFolder}\\.venv\\Scripts\\python.exe",
+            "args": [
+                "${workspaceFolder}\\scanner.py",
+                "${workspaceFolder}",
+                "--output",
+                "${workspaceFolder}\\reports\\latest_scan.json"
+            ],
+            "problemMatcher": []
+        },
+        {
+            "label": "2. Evaluate Security Policy",
+            "type": "process",
+            "command": "${workspaceFolder}\\.venv\\Scripts\\python.exe",
+            "args": [
+                "${workspaceFolder}\\policy_engine.py",
+                "${workspaceFolder}\\reports\\latest_scan.json",
+                "--output",
+                "${workspaceFolder}\\reports\\policy_result.json"
+            ],
+            "problemMatcher": []
+        },
+        {
+            "label": "Run Complete Secure Code Review",
+            "dependsOrder": "sequence",
+            "dependsOn": [
+                "1. Run Security Scanner",
+                "2. Evaluate Security Policy"
+            ],
+            "problemMatcher": []
+        },
+        {
+            "label": "Open Security Dashboard",
+            "type": "process",
+            "command": "${workspaceFolder}\\.venv\\Scripts\\python.exe",
+            "args": [
+                "-m",
+                "streamlit",
+                "run",
+                "${workspaceFolder}\\app.py"
+            ],
+            "problemMatcher": []
+        }
+    ]
+}

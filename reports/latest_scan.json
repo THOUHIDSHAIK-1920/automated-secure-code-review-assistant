@@ -1,0 +1,70 @@
+{
+  "target": "C:\\Users\\shaik\\Documents\\secure_code_review_assistant\\samples\\test_vulnerable.py",
+  "scanned_at": "2026-07-26T15:09:12.671401+00:00",
+  "files_scanned": 1,
+  "total_findings": 4,
+  "findings": [
+    {
+      "category": "Secret",
+      "severity": "CRITICAL",
+      "confidence": "MEDIUM",
+      "file": "test_vulnerable.py",
+      "line": 3,
+      "rule_id": "SECRET001",
+      "issue": "Possible hard-coded password",
+      "recommendation": "Remove the password from source code and load it from an environment variable or secret-management service.",
+      "code": "password = \"admin123\"",
+      "tool": "Secret Scanner"
+    },
+    {
+      "category": "Secret",
+      "severity": "CRITICAL",
+      "confidence": "MEDIUM",
+      "file": "test_vulnerable.py",
+      "line": 4,
+      "rule_id": "SECRET002",
+      "issue": "Possible hard-coded API key or access token",
+      "recommendation": "Store the key in an environment variable or secure secret store.",
+      "code": "api_key = \"1234567890SECRETKEY\"",
+      "tool": "Secret Scanner"
+    },
+    {
+      "category": "Source Code",
+      "severity": "HIGH",
+      "confidence": "HIGH",
+      "file": "test_vulnerable.py",
+      "line": 7,
+      "rule_id": "B605",
+      "issue": "Starting a process with a shell, possible injection detected, security issue.",
+      "recommendation": "Review the flagged code and replace it with a safer implementation.",
+      "code": "6 user_input = input(\"Enter command: \")\n7 os.system(user_input)",
+      "tool": "Bandit"
+    },
+    {
+      "category": "Source Code",
+      "severity": "LOW",
+      "confidence": "MEDIUM",
+      "file": "test_vulnerable.py",
+      "line": 3,
+      "rule_id": "B105",
+      "issue": "Possible hardcoded password: 'admin123'",
+      "recommendation": "Remove the hard-coded password and use an environment variable.",
+      "code": "2 \n3 password = \"admin123\"\n4 api_key = \"1234567890SECRETKEY\"",
+      "tool": "Bandit"
+    }
+  ],
+  "tool_status": {
+    "bandit": {
+      "success": true,
+      "error": null
+    },
+    "dependency_scan": {
+      "success": false,
+      "error": "No requirements.txt file was found."
+    },
+    "secret_scan": {
+      "success": true,
+      "error": null
+    }
+  }
+}
