@@ -717,74 +717,133 @@ elif page == "Project ZIP Scan":
                 except Exception as error:
                     st.error(f"Project scan failed: {error}")
 
-    with folder_tab:
-        st.write(
-            "Select a complete project folder from your computer. "
-            "The browser will upload its files for security scanning."
-        )
-
-        uploaded_folder = st.file_uploader(
-            "Choose local project folder",
-            accept_multiple_files="directory",
-            key="project_directory",
-        )
-
-        if uploaded_folder:
-            st.info(
-                f"{len(uploaded_folder)} project files selected."
+        with folder_tab:
+            st.write(
+                "Select your project folder. Only useful source and "
+                "configuration files will be uploaded."
             )
 
-        if st.button(
-            "Scan Selected Folder",
-            type="primary",
-            use_container_width=True,
-        ):
-            if not uploaded_folder:
-                st.warning("Choose a project folder first.")
-            else:
-                timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-                project_path = TEMP_DIR / f"folder_scan_{timestamp}"
+            with st.form(
+                "folder_scan_form",
+                clear_on_submit=False,
+            ):
+                uploaded_folder = st.file_uploader(
+                    "Choose local project folder",
+                    type=[
+                        "py",
+                        "txt",
+                        "toml",
+                        "json",
+                        "yaml",
+                        "yml",
+                        "cfg",
+                        "ini",
+                        "md",
+                        "csv",
+                    ],
+                    accept_multiple_files="directory",
+                    key="project_directory_v2",
+                )
 
-                if project_path.exists():
-                    shutil.rmtree(project_path)
+                scan_folder = st.form_submit_button(
+                    "Scan Selected Folder",
+                    type="primary",
+                    use_container_width=True,
+                )
 
-                project_path.mkdir(parents=True, exist_ok=True)
-                project_root = project_path.resolve()
+            if uploaded_folder:
+                st.success(
+                    f"{len(uploaded_folder)} project files selected."
+                )
 
-                try:
-                    for uploaded_file in uploaded_folder:
-                        relative_name = Path(uploaded_file.name)
+            if scan_folder:
+                if not uploaded_folder:
+                    st.warning("Choose a project folder first.")
 
-                        # Prevent unsafe folder paths
-                        if relative_name.is_absolute() or ".." in relative_name.parts:
-                            raise ValueError(
-                                f"Unsafe uploaded path: {uploaded_file.name}"
+                else:
+                    timestamp = datetime.now().strftime(
+                        "%Y%m%d_%H%M%S"
+                    )
+
+                    project_path = (
+                        TEMP_DIR / f"folder_scan_{timestamp}"
+                    )
+
+                    if project_path.exists():
+                        shutil.rmtree(project_path)
+
+                    project_path.mkdir(
+                        parents=True,
+                        exist_ok=True,
+                    )
+
+                    project_root = project_path.resolve()
+
+                    skipped_folders = {
+                        ".git",
+                        ".venv",
+                        "venv",
+                        "__pycache__",
+                        "node_modules",
+                        "build",
+                        "dist",
+                    }
+
+                    saved_files = 0
+
+                    try:
+                        for uploaded_file in uploaded_folder:
+                            relative_name = Path(
+                                uploaded_file.name
                             )
 
-                        destination = (
-                            project_path / relative_name
-                        ).resolve()
+                            if any(
+                                part in skipped_folders
+                                for part in relative_name.parts
+                            ):
+                                continue
 
-                        if not str(destination).startswith(
-                            str(project_root)
-                        ):
-                            raise ValueError(
-                                f"Unsafe uploaded path: {uploaded_file.name}"
+                            if (
+                                relative_name.is_absolute()
+                                or ".." in relative_name.parts
+                            ):
+                                continue
+
+                            destination = (
+                                project_path / relative_name
+                            ).resolve()
+
+                            if not str(destination).startswith(
+                                str(project_root)
+                            ):
+                                continue
+
+                            destination.parent.mkdir(
+                                parents=True,
+                                exist_ok=True,
                             )
 
-                        destination.parent.mkdir(
-                            parents=True,
-                            exist_ok=True,
+                            destination.write_bytes(
+                                uploaded_file.getvalue()
+                            )
+
+                            saved_files += 1
+
+                        if saved_files == 0:
+                            st.error(
+                                "No supported project files were found."
+                            )
+                        else:
+                            st.info(
+                                f"Scanning {saved_files} files..."
+                            )
+
+                            run_scan(project_path)
+
+                    except Exception as error:
+                        st.error(
+                            f"Folder scan failed: {error}"
                         )
-
-                        destination.write_bytes(
-                            uploaded_file.getvalue()
-                        )
-
-                    run_scan(project_path)
-
-                except Exception as error:
-                    st.error(f"Folder scan failed: {error}")
 
 
 elif page == "Vulnerability Details":
