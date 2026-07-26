@@ -671,44 +671,41 @@ elif page == "Manual Code Review":
 elif page == "Project ZIP Scan":
     st.title("Complete Project Scan")
 
-    upload_tab, folder_tab = st.tabs(
+    zip_tab, folder_tab = st.tabs(
         [
             "Upload Project ZIP",
-            "Scan Local Project Folder",
+            "Choose Local Project Folder",
         ]
     )
 
-    with upload_tab:
+    with zip_tab:
         uploaded_zip = st.file_uploader(
-            "Upload a Python project ZIP",
+            "Upload one Python project ZIP file",
             type=["zip"],
+            accept_multiple_files=False,
+            key="project_zip",
         )
 
         if st.button(
-            "Scan Uploaded Project",
+            "Scan Uploaded ZIP",
             type="primary",
             use_container_width=True,
         ):
             if uploaded_zip is None:
-                st.warning("Upload a ZIP file first.")
+                st.warning("Upload one ZIP file first.")
             else:
-                timestamp = datetime.now().strftime(
-                    "%Y%m%d_%H%M%S"
-                )
+                timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
 
                 zip_path = TEMP_DIR / (
                     f"{timestamp}_{uploaded_zip.name}"
                 )
 
                 extraction_path = TEMP_DIR / (
-                    f"extracted_{timestamp}"
+                    f"extracted_zip_{timestamp}"
                 )
 
                 try:
-                    save_uploaded_file(
-                        uploaded_zip,
-                        zip_path,
-                    )
+                    save_uploaded_file(uploaded_zip, zip_path)
 
                     target = safely_extract_zip(
                         zip_path,
@@ -721,31 +718,73 @@ elif page == "Project ZIP Scan":
                     st.error(f"Project scan failed: {error}")
 
     with folder_tab:
-        local_path = st.text_input(
-            "Local project folder path",
-            placeholder=(
-                r"C:\Users\shaik\Documents\water_quality_dashboard"
-            ),
+        st.write(
+            "Select a complete project folder from your computer. "
+            "The browser will upload its files for security scanning."
         )
 
+        uploaded_folder = st.file_uploader(
+            "Choose local project folder",
+            accept_multiple_files="directory",
+            key="project_directory",
+        )
+
+        if uploaded_folder:
+            st.info(
+                f"{len(uploaded_folder)} project files selected."
+            )
+
         if st.button(
-            "Scan Local Folder",
+            "Scan Selected Folder",
+            type="primary",
             use_container_width=True,
         ):
-            if not local_path.strip():
-                st.warning("Enter a project folder path.")
+            if not uploaded_folder:
+                st.warning("Choose a project folder first.")
             else:
-                target = Path(local_path.strip())
+                timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+                project_path = TEMP_DIR / f"folder_scan_{timestamp}"
 
-                if not target.exists():
-                    st.error("The entered folder does not exist.")
-                else:
-                    try:
-                        run_scan(target)
-                    except Exception as error:
-                        st.error(
-                            f"Project scan failed: {error}"
+                if project_path.exists():
+                    shutil.rmtree(project_path)
+
+                project_path.mkdir(parents=True, exist_ok=True)
+                project_root = project_path.resolve()
+
+                try:
+                    for uploaded_file in uploaded_folder:
+                        relative_name = Path(uploaded_file.name)
+
+                        # Prevent unsafe folder paths
+                        if relative_name.is_absolute() or ".." in relative_name.parts:
+                            raise ValueError(
+                                f"Unsafe uploaded path: {uploaded_file.name}"
+                            )
+
+                        destination = (
+                            project_path / relative_name
+                        ).resolve()
+
+                        if not str(destination).startswith(
+                            str(project_root)
+                        ):
+                            raise ValueError(
+                                f"Unsafe uploaded path: {uploaded_file.name}"
+                            )
+
+                        destination.parent.mkdir(
+                            parents=True,
+                            exist_ok=True,
                         )
+
+                        destination.write_bytes(
+                            uploaded_file.getvalue()
+                        )
+
+                    run_scan(project_path)
+
+                except Exception as error:
+                    st.error(f"Folder scan failed: {error}")
 
 
 elif page == "Vulnerability Details":
