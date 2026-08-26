@@ -655,10 +655,6 @@ elif page == "Manual Code Review":
                     TEMP_DIR
                     / f"{timestamp}_{uploaded_source.name}",
                 )
-                
-                if ext != ".py":
-                    st.success("File uploaded successfully. Language-specific security analysis is not currently available for this file type.")
-                    st.stop()
 
             elif pasted_code.strip():
                 target = TEMP_DIR / f"manual_review_{timestamp}.py"
@@ -682,6 +678,14 @@ elif page == "Manual Code Review":
         findings = findings_to_dataframe(
             st.session_state.scan_report
         )
+        
+        try:
+            from analyzers import get_display_language_and_engine
+            target_file = st.session_state.scan_report.get("target", ".py")
+            lang, engine = get_display_language_and_engine(target_file)
+            st.write(f"**Language:** {lang} | **Analysis Engine:** {engine}")
+        except Exception:
+            pass
 
         st.subheader("Latest Findings")
 

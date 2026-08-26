@@ -18,6 +18,8 @@ REPORT_COLUMNS = [
     "issue",
     "recommendation",
     "tool",
+    "cwe",
+    "language",
 ]
 
 

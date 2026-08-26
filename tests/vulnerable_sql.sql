@@ -1,0 +1,3 @@
+DECLARE @SQL NVARCHAR(MAX);
+SET @SQL = 'SELECT * FROM users WHERE Id=' + @UserInput;
+EXEC(@SQL);

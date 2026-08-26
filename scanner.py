@@ -406,10 +406,23 @@ def scan_project(target_path: str | Path) -> dict[str, Any]:
     dependency_findings, dependency_error = run_dependency_scan(target)
     secret_findings, secret_error = run_secret_scan(target)
 
+    try:
+        from analyzers import run_language_analyzers, get_language_from_filename
+        multi_lang_findings = run_language_analyzers(target)
+        
+        if target.is_file():
+            total_files = 1 if get_language_from_filename(target.name) else 0
+        else:
+            total_files = len([f for f in target.rglob("*") if f.is_file() and get_language_from_filename(f.name)])
+    except ImportError:
+        multi_lang_findings = []
+        total_files = len(python_files(target))
+
     findings = (
         bandit_findings
         + dependency_findings
         + secret_findings
+        + multi_lang_findings
     )
 
     findings.sort(
@@ -428,7 +441,7 @@ def scan_project(target_path: str | Path) -> dict[str, Any]:
     return {
         "target": str(target),
         "scanned_at": datetime.now(timezone.utc).isoformat(),
-        "files_scanned": len(python_files(target)),
+        "files_scanned": total_files,
         "total_findings": len(findings),
         "findings": findings,
         "tool_status": {
