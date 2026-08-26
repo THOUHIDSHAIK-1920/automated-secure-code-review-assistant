@@ -449,7 +449,7 @@ if page == "Security Overview":
         workflow = [
             (
                 "1. Developer Input",
-                "The user uploads a Python file, pastes source code "
+                "The user uploads a source-code file, pastes source code "
                 "or submits a complete project ZIP.",
             ),
             (
@@ -597,24 +597,27 @@ elif page == "Manual Code Review":
     st.title("Manual Code Review")
 
     st.write(
-        "Paste Python source code or upload one `.py` file. "
+        "Paste source code or upload one programming file. "
         "The system will scan it and generate remediation advice."
     )
 
-    uploaded_python = st.file_uploader(
-        "Upload a Python file",
-        type=["py"],
+    uploaded_source = st.file_uploader(
+        "Upload a source-code file",
+        type=[
+            "py", "c", "cpp", "cc", "cxx", "java", "js", 
+            "ts", "cs", "php", "go", "rs", "kt", "swift", 
+            "html", "css", "sql"
+        ],
+        accept_multiple_files=False,
+        key="manual_source_file",
     )
 
     pasted_code = st.text_area(
-        "Or paste Python source code",
+        "Or paste source code",
         height=320,
-        placeholder=(
-            'Example:\npassword = "admin123"\n'
-            'user_input = input("Command: ")\n'
-            "os.system(user_input)"
-        ),
+        placeholder="Paste your source code here...",
     )
+        
 
     if st.button(
         "Run Secure Code Review",
@@ -624,12 +627,38 @@ elif page == "Manual Code Review":
         timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
 
         try:
-            if uploaded_python:
+            if uploaded_source:
+                if uploaded_source.size == 0:
+                    st.error("Uploaded file is empty.")
+                    st.stop()
+                if uploaded_source.size > 10 * 1024 * 1024:
+                    st.error("Uploaded file is too large. Max allowed is 10 MB.")
+                    st.stop()
+
+                if ".." in uploaded_source.name or "/" in uploaded_source.name or "\\" in uploaded_source.name:
+                    st.error("Invalid filename.")
+                    st.stop()
+
+                ext = Path(uploaded_source.name).suffix.lower()
+                supported_exts = {
+                    ".py", ".c", ".cpp", ".cc", ".cxx", ".java", 
+                    ".js", ".ts", ".cs", ".php", ".go", ".rs", 
+                    ".kt", ".swift", ".html", ".css", ".sql"
+                }
+
+                if ext not in supported_exts:
+                    st.error(f"Unsupported file extension: {ext}")
+                    st.stop()
+                    
                 target = save_uploaded_file(
-                    uploaded_python,
+                    uploaded_source,
                     TEMP_DIR
-                    / f"{timestamp}_{uploaded_python.name}",
+                    / f"{timestamp}_{uploaded_source.name}",
                 )
+                
+                if ext != ".py":
+                    st.success("File uploaded successfully. Language-specific security analysis is not currently available for this file type.")
+                    st.stop()
 
             elif pasted_code.strip():
                 target = TEMP_DIR / f"manual_review_{timestamp}.py"
@@ -640,7 +669,7 @@ elif page == "Manual Code Review":
 
             else:
                 st.warning(
-                    "Upload a Python file or paste source code."
+                    "Upload a source code file or paste source code."
                 )
                 st.stop()
 
@@ -680,7 +709,7 @@ elif page == "Project ZIP Scan":
 
     with zip_tab:
         uploaded_zip = st.file_uploader(
-            "Upload one Python project ZIP file",
+            "Upload one project ZIP file",
             type=["zip"],
             accept_multiple_files=False,
             key="project_zip",
@@ -730,16 +759,10 @@ elif page == "Project ZIP Scan":
                 uploaded_folder = st.file_uploader(
                     "Choose local project folder",
                     type=[
-                        "py",
-                        "txt",
-                        "toml",
-                        "json",
-                        "yaml",
-                        "yml",
-                        "cfg",
-                        "ini",
-                        "md",
-                        "csv",
+                        "py", "c", "cpp", "cc", "cxx", "java", "js", 
+                        "ts", "cs", "php", "go", "rs", "kt", "swift", 
+                        "html", "css", "sql", "txt", "toml", "json", 
+                        "yaml", "yml", "cfg", "ini", "md", "csv"
                     ],
                     accept_multiple_files="directory",
                     key="project_directory_v2",
